@@ -60,7 +60,7 @@ python scripts/run.py --skip-install --mode individual --test tests/test_e2e.py:
 
 設定を再現する手順は[マージ前E2Eと自動マージの設定手順](docs/e2e-auto-merge-setup.md)を参照してください。
 
-- `main` 向けPRの作成・追加push・再オープン・レビュー準備完了時に、マージ前のE2Eを全50ケース・4並列で実行します。
+- `main` 向けPRの作成・追加push・再オープン・レビュー準備完了時に、マージ前のE2Eを全150ケース・4並列で実行します。
 - `main` へのpushでも、取り込み後の最新UI/API/E2Eの組み合わせを検証します。別々のPRで成功しても同時取り込みで競合する場合を検出するためです。
 - UI側のワークフローは、E2Eリポジトリの再利用可能ワークフローを呼びます。
 - 共通ワークフローが3リポジトリを取得し、ローカルと同じ `scripts/run.py` で実行します。
@@ -92,7 +92,7 @@ Actions → **Connection E2E** → **Run workflow** から実行します。
 
 ## E2Eの並列実行と時間短縮
 
-ローカル・GitHub Actionsとも全50ケースを既定4並列で実行します。手動実行のworkers入力で並列数を変更できます。同じPRへの追加pushでは、以前のE2Eをキャンセルします。
+ローカル・GitHub Actionsとも全150ケースを既定4並列で実行します。手動実行のworkers入力で並列数を変更できます。同じPRへの追加pushでは、以前のE2Eをキャンセルします。
 改善内容と準備・後片付けを含む計測結果は [E2E全体時間の改善](https://github.com/mergelog/connection-e2e-test/blob/main/docs/e2e-performance.md) を参照してください。`artifacts/timings.json` とActionsの実行サマリーに段階別の時間を記録します。
 
 実行基盤の調査・失敗ケース再実行・期限・成果物の指定は、[E2E運用手順](https://github.com/mergelog/connection-e2e-test/blob/main/README.md)を参照してください。

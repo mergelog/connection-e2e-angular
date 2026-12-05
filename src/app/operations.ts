@@ -54,7 +54,9 @@ import { Api, Task } from './api';
         [disabled]="busy()"
         (change)="readFile($event)"
       />
-      <button class="primary" [disabled]="busy()" (click)="importCsv()">CSVを取り込む</button>
+      <button class="primary" [disabled]="busy() || readingFile()" (click)="importCsv()">
+        CSVを取り込む
+      </button>
       <a [href]="root + '/export-csv'" download="tasks.csv">CSVをダウンロード</a>
     </section>
     <section class="panel" aria-label="一括変更">
@@ -89,6 +91,8 @@ export class Operations {
   notice = signal('');
   busy = signal(false);
   notesReady = signal(false);
+  readingFile = signal(false);
+  private fileVersion = 0;
   version = signal(0);
   tasks = signal<Task[]>([]);
   note = signal('');
@@ -180,11 +184,28 @@ export class Operations {
       });
   }
   async readFile(event: Event) {
+    const version = ++this.fileVersion;
     const file = (event.target as HTMLInputElement).files?.[0];
-    this.csv = file ? await file.text() : '';
+    this.csv = '';
+    this.readingFile.set(false);
+    this.error.set('');
+    if (!file) return;
+    if (file.size > 100000) {
+      this.error.set('CSVファイルは100KB以内にしてください');
+      return;
+    }
+    this.readingFile.set(true);
+    try {
+      const content = await file.text();
+      if (version === this.fileVersion) this.csv = content;
+    } catch {
+      if (version === this.fileVersion) this.error.set('CSVファイルを読み込めませんでした');
+    } finally {
+      if (version === this.fileVersion) this.readingFile.set(false);
+    }
   }
   importCsv() {
-    if (this.busy()) return;
+    if (this.busy() || this.readingFile()) return;
     this.error.set('');
     this.notice.set('');
     if (!this.csv) {
