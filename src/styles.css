@@ -581,3 +581,6 @@ td strong {
     font-size: 26px;
   }
 }
+
+.batch-choice { display: flex; align-items: center; gap: .75rem; margin: .6rem 0; }
+.batch-choice input { width: auto; }

@@ -60,8 +60,8 @@ python scripts/run.py --skip-install --mode individual --test tests/test_e2e.py:
 
 設定を再現する手順は[マージ前E2Eと自動マージの設定手順](docs/e2e-auto-merge-setup.md)を参照してください。
 
-- `main` 向けPRの作成・追加push・再オープン・レビュー準備完了時に、マージ前のE2Eを全50ケース・4並列で実行します。
-- PRを閉じた場合（マージを含む）や `main` への直接pushでは自動実行しません。
+- `main` 向けPRの作成・追加push・再オープン・レビュー準備完了時に、マージ前のE2Eを全174ケース・4並列で実行します。
+- `main` へのpushでも、取り込み後の最新UI/API/E2Eの組み合わせを検証します。別々のPRで成功しても同時取り込みで競合する場合を検出するためです。
 - UI側のワークフローは、E2Eリポジトリの再利用可能ワークフローを呼びます。
 - 共通ワークフローが3リポジトリを取得し、ローカルと同じ `scripts/run.py` で実行します。
 - UIはPRの変更をマージ先へ仮に取り込んだコミット（`github.sha`）、API・E2Eは取得時点の最新 `main` を使用します。
@@ -81,7 +81,7 @@ Actions → **Connection E2E** → **Run workflow** から実行します。
 - `ui_ref` / `api_ref`: 空欄ならUIは選択したブランチの実行SHA、APIは最新 `main` を使います。ブランチ名・タグ・コミットSHAも指定できます。
 - `mode`: `parallel`（並列）、`serial`（直列）、`individual`（個別）。
 - `test`: 個別実行時に `tests/test_e2e.py::test_create_task` などのノードIDを指定します。
-- E2Eは最新 `main` を使います。別のE2Eを検証する場合は、検証用ブランチで `uses` と `e2e_ref` の両方を変更して実行します。
+- `e2e_ref`: runnerコードのブランチ・タグ・SHA。既定は `main`。共通workflow自体は `@main` のままです。workflow自体の変更を試す場合は、E2Eリポジトリの変更ブランチで **Verify shared E2E** を手動実行し、`ui_ref` / `api_ref` に対象SHAを指定します。
 
 ## 非公開リポジトリを使用する場合
 
@@ -92,5 +92,19 @@ Actions → **Connection E2E** → **Run workflow** から実行します。
 
 ## E2Eの並列実行と時間短縮
 
-ローカル・GitHub Actionsとも全50ケースを既定4並列で実行します。手動実行のworkers入力で並列数を変更できます。同じPRへの追加pushでは、以前のE2Eをキャンセルします。
+ローカル・GitHub Actionsとも全174ケースを既定4並列で実行します。手動実行のworkers入力で並列数を変更できます。同じPRへの追加pushでは、以前のE2Eをキャンセルします。
 改善内容と準備・後片付けを含む計測結果は [E2E全体時間の改善](https://github.com/mergelog/connection-e2e-test/blob/main/docs/e2e-performance.md) を参照してください。`artifacts/timings.json` とActionsの実行サマリーに段階別の時間を記録します。
+
+実行基盤の調査・失敗ケース再実行・期限・成果物の指定は、[E2E運用手順](https://github.com/mergelog/connection-e2e-test/blob/main/README.md)を参照してください。
+
+## 運用パターン検証画面
+
+プロジェクト詳細の「プロジェクトの運用」から、版番号付き共有メモ、選択タスクの一括変更、CSV取込・ダウンロード、外部カタログ取込を利用できます。CSVは `title,description,status,priority,due_date` の順で1〜100件です。不正な行を含むファイルは全件取り消します。共有メモの競合時は下書きを保持し、再取得してから保存できます。同じカタログIDはプロジェクトごとに一度だけ取り込みます。
+
+外部連携先はAPI側の `EXTERNAL_API_URL` で設定します。E2E runnerが独立したmock HTTPサーバーを起動し、遅延・障害・不正データを再現します。
+
+## 高度なタスク作業
+
+プロジェクト一覧の各プロジェクトから「高度なタスク作業」を開けます。ライブ検索、共有メモの自動保存と競合検出、仮想スクロール、タスク編集、説明表示設定のタブ間同期を備えます。未保存メモがあるSPA内遷移では確認します。再取得ボタンは入力中の本文をサーバーの値に置き換えるため、競合した本文は先に控えてください。
+
+既存のtasks/notes APIを使います。説明設定はproject単位で保存し、メモはDBへ保存します。仮想化はブラウザー側のDOMだけが対象で、APIからは全件取得します。reload・タブ終了時の未保存保護は対象外です。E2E側の `docs/e2e-failure-scenarios.md` に失敗観点と検証記録があります。
