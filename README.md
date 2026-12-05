@@ -58,7 +58,10 @@ python scripts/run.py --skip-install --mode individual --test tests/test_e2e.py:
 - Actionsの実行サマリーに3リポジトリのSHAとPostgreSQLイメージを表示します。
 - ログ・テスト結果はActions実行画面のArtifactsから取得できます（保存期間14日）。
 - 結果はPRのChecksで確認できます。失敗時は同じPRへ修正をpushすると再実行されます。
-- 成功をマージの必須条件にする場合は、GitHubの `main` のブランチ保護またはRulesetでE2Eのチェックを必須に設定してください。workflowファイルだけではマージを制限しません。
+- GitHub側で `main` の必須チェックを `e2e / e2e`（GitHub Actions）に設定しています。マージ先の最新状態での成功を要求し、管理者にも適用します。
+- リポジトリの自動マージを有効にしています。同じリポジトリ内の非Draft PRは `.github/workflows/auto-merge.yml` が自動マージを設定し、必須E2Eの成功後にマージコミットで `main` へ取り込みます。
+- Draftはレビュー準備完了時に自動マージを設定します。forkからのPRは自動設定の対象外で、メンテナーが確認して手動でマージまたは自動マージを有効化します。
+- 自動マージのworkflowはマージ先のコードで動く `pull_request_target` を使い、PRのコードをcheckoutせず、GitHub CLIで対象のhead SHAを照合して設定します。E2Eは読み取り権限の別workflowで実行します。
 
 ## 手動実行
 
