@@ -89,6 +89,7 @@ footer {
   background: #fff;
 }
 h1 {
+  overflow-wrap: anywhere;
   font-size: 32px;
   letter-spacing: -1px;
   margin: 8px 0 12px;
@@ -299,6 +300,9 @@ select:focus {
   gap: 24px;
   margin: 30px 0;
 }
+.detail-intro > div {
+  min-width: 0;
+}
 .stats {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
@@ -422,20 +426,16 @@ td strong {
 .danger {
   color: #ad6a60;
 }
-.modal-backdrop {
-  position: fixed;
-  inset: 0;
+.modal::backdrop {
   background: #172b2466;
-  z-index: 10;
-  display: grid;
-  place-items: center;
-  padding: 24px;
   backdrop-filter: blur(3px);
 }
 .modal {
+  border: 0;
+  color: inherit;
   background: white;
   border-radius: 14px;
-  width: min(540px, 100%);
+  width: min(540px, calc(100% - 32px));
   padding: 30px;
   box-shadow: 0 24px 100px #14281b33;
   max-height: 90vh;
@@ -471,6 +471,65 @@ td strong {
   border-radius: 8px;
   box-shadow: 0 4px 20px #0002;
   font-size: 12px;
+}
+.detail-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.task-link {
+  color: var(--green);
+  text-decoration: underline;
+}
+.list-footer {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 24px;
+}
+.table-scroll table {
+  min-width: 760px;
+}
+.settings-panel {
+  max-width: 720px;
+  margin-top: 28px;
+}
+.danger-zone {
+  border-color: #e9b9b4;
+}
+.task-eyebrow {
+  margin-top: 30px;
+}
+.task-metadata {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 40px;
+}
+.task-metadata dt {
+  color: var(--muted);
+  font-size: 12px;
+}
+.task-metadata dd {
+  margin: 8px 0;
+}
+.comments-panel {
+  margin-top: 28px;
+}
+.comment-scroll {
+  max-height: 340px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.comment {
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--border);
+}
+.comment p {
+  margin: 4px 0;
+}
+.preserve-lines {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
 }
 @media (max-width: 900px) {
   .project-layout {

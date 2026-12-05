@@ -2,6 +2,7 @@ import { Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { Api, Project, Task, TaskInput } from './api';
+import { Dialog } from './dialog';
 
 const blank = (): TaskInput => ({
   title: '',
@@ -12,7 +13,7 @@ const blank = (): TaskInput => ({
 });
 @Component({
   selector: 'app-project-detail',
-  imports: [FormsModule, RouterLink],
+  imports: [FormsModule, RouterLink, Dialog],
   template: `
     <a routerLink="/" class="breadcrumb">← プロジェクト一覧</a>
     @if (error()) {
@@ -25,7 +26,10 @@ const blank = (): TaskInput => ({
           <h1>{{ p.name }}</h1>
           <p class="muted">{{ p.description }}</p>
         </div>
-        <button class="primary" (click)="open()">＋ タスクを追加</button>
+        <div class="detail-actions">
+          <a class="secondary" [routerLink]="['/projects', id, 'settings']">プロジェクト設定</a>
+          <button class="primary" (click)="open()">＋ タスクを追加</button>
+        </div>
       </div>
       <div class="stats">
         <div>
@@ -51,6 +55,7 @@ const blank = (): TaskInput => ({
               name="search"
               [(ngModel)]="search"
               (ngModelChange)="reload()"
+              maxlength="150"
               placeholder="タイトルで検索"
             />
           </div>
@@ -81,6 +86,7 @@ const blank = (): TaskInput => ({
             </select>
           </div>
         </div>
+        <button class="text-button" (click)="resetFilters()">絞り込みをリセット</button>
         @if (loading()) {
           <p role="status">読み込み中…</p>
         }
@@ -99,7 +105,11 @@ const blank = (): TaskInput => ({
               @for (task of tasks(); track task.id) {
                 <tr data-testid="task-row">
                   <td>
-                    <strong>{{ task.title }}</strong>
+                    <strong
+                      ><a class="task-link" [routerLink]="['/projects', id, 'tasks', task.id]">{{
+                        task.title
+                      }}</a></strong
+                    >
                     <p class="task-description">{{ task.description }}</p>
                   </td>
                   <td>
@@ -122,7 +132,7 @@ const blank = (): TaskInput => ({
                       編集</button
                     ><button
                       class="text-button danger"
-                      (click)="pendingDelete.set(task)"
+                      (click)="confirmRemove(task)"
                       [attr.aria-label]="task.title + 'を削除'"
                     >
                       削除
@@ -139,87 +149,98 @@ const blank = (): TaskInput => ({
             </tbody>
           </table>
         </div>
+        <div class="list-footer">
+          <button class="secondary" (click)="scrollTop()">ページ先頭へ</button>
+        </div>
       </section>
       @if (notice()) {
         <p role="status" class="toast">{{ notice() }}</p>
       }
     }
     @if (editorOpen()) {
-      <div class="modal-backdrop">
-        <section role="dialog" aria-modal="true" aria-labelledby="editor-title" class="modal">
-          <div class="section-heading">
-            <h2 id="editor-title">{{ editingId ? 'タスクを編集' : '新しいタスク' }}</h2>
-            <button class="icon-button" aria-label="閉じる" (click)="editorOpen.set(false)">
-              ×
-            </button>
+      <app-dialog labelId="editor-title" [busy]="saving()" (closed)="editorOpen.set(false)">
+        <div class="section-heading">
+          <h2 id="editor-title">{{ editingId ? 'タスクを編集' : '新しいタスク' }}</h2>
+          <button
+            class="icon-button"
+            aria-label="閉じる"
+            [disabled]="saving()"
+            (click)="editorOpen.set(false)"
+          >
+            ×
+          </button>
+        </div>
+        @if (dialogError()) {
+          <p role="alert" class="error-banner">{{ dialogError() }}</p>
+        }
+        <form (ngSubmit)="save()">
+          <label for="task-title">タスク名 <span class="required">必須</span></label
+          ><input
+            id="task-title"
+            name="title"
+            [(ngModel)]="draft.title"
+            maxlength="150"
+            placeholder="取り組むことを入力"
+          />
+          @if (invalid()) {
+            <p role="alert" class="field-error">タスク名を入力してください</p>
+          }
+          <label for="task-description">タスクの説明</label
+          ><textarea
+            id="task-description"
+            name="description"
+            [(ngModel)]="draft.description"
+            maxlength="2000"
+            rows="3"
+          ></textarea>
+          <div class="form-row">
+            <div>
+              <label for="task-status">ステータス</label
+              ><select id="task-status" name="status" [(ngModel)]="draft.status">
+                <option value="todo">未着手</option>
+                <option value="doing">進行中</option>
+                <option value="done">完了</option>
+              </select>
+            </div>
+            <div>
+              <label for="task-priority">優先度</label
+              ><select id="task-priority" name="priority" [(ngModel)]="draft.priority">
+                <option value="low">低</option>
+                <option value="medium">中</option>
+                <option value="high">高</option>
+              </select>
+            </div>
           </div>
-          <form (ngSubmit)="save()">
-            <label for="task-title">タスク名 <span class="required">必須</span></label
-            ><input
-              id="task-title"
-              name="title"
-              [(ngModel)]="draft.title"
-              maxlength="150"
-              placeholder="取り組むことを入力"
-            />
-            @if (invalid()) {
-              <p role="alert" class="field-error">タスク名を入力してください</p>
-            }
-            <label for="task-description">タスクの説明</label
-            ><textarea
-              id="task-description"
-              name="description"
-              [(ngModel)]="draft.description"
-              maxlength="2000"
-              rows="3"
-            ></textarea>
-            <div class="form-row">
-              <div>
-                <label for="task-status">ステータス</label
-                ><select id="task-status" name="status" [(ngModel)]="draft.status">
-                  <option value="todo">未着手</option>
-                  <option value="doing">進行中</option>
-                  <option value="done">完了</option>
-                </select>
-              </div>
-              <div>
-                <label for="task-priority">優先度</label
-                ><select id="task-priority" name="priority" [(ngModel)]="draft.priority">
-                  <option value="low">低</option>
-                  <option value="medium">中</option>
-                  <option value="high">高</option>
-                </select>
-              </div>
-            </div>
-            <label for="due-date">期限</label
-            ><input id="due-date" name="due_date" type="date" [(ngModel)]="draft.due_date" />
-            <div class="modal-actions">
-              <button type="button" class="secondary" (click)="editorOpen.set(false)">
-                キャンセル</button
-              ><button class="primary" type="submit" [disabled]="saving()">保存する</button>
-            </div>
-          </form>
-        </section>
-      </div>
+          <label for="due-date">期限</label
+          ><input id="due-date" name="due_date" type="date" [(ngModel)]="draft.due_date" />
+          <div class="modal-actions">
+            <button
+              type="button"
+              class="secondary"
+              [disabled]="saving()"
+              (click)="editorOpen.set(false)"
+            >
+              キャンセル</button
+            ><button class="primary" type="submit" [disabled]="saving()">保存する</button>
+          </div>
+        </form>
+      </app-dialog>
     }
     @if (pendingDelete(); as task) {
-      <div class="modal-backdrop">
-        <section
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="delete-title"
-          class="modal compact"
-        >
-          <h2 id="delete-title">タスクを削除しますか？</h2>
-          <p class="muted">「{{ task.title }}」を削除します。この操作は取り消せません。</p>
-          <div class="modal-actions">
-            <button class="secondary" (click)="pendingDelete.set(null)">キャンセル</button
-            ><button class="danger-button" [disabled]="saving()" (click)="remove(task)">
-              削除する
-            </button>
-          </div>
-        </section>
-      </div>
+      <app-dialog labelId="delete-title" [busy]="saving()" (closed)="pendingDelete.set(null)">
+        <h2 id="delete-title">タスクを削除しますか？</h2>
+        <p class="muted">「{{ task.title }}」を削除します。この操作は取り消せません。</p>
+        @if (dialogError()) {
+          <p role="alert" class="error-banner">{{ dialogError() }}</p>
+        }
+        <div class="modal-actions">
+          <button class="secondary" [disabled]="saving()" (click)="pendingDelete.set(null)">
+            キャンセル</button
+          ><button class="danger-button" [disabled]="saving()" (click)="remove(task)">
+            削除する
+          </button>
+        </div>
+      </app-dialog>
     }
   `,
 })
@@ -230,6 +251,7 @@ export class ProjectDetail {
   project = signal<Project | null>(null);
   tasks = signal<Task[]>([]);
   error = signal('');
+  dialogError = signal('');
   notice = signal('');
   editorOpen = signal(false);
   pendingDelete = signal<Task | null>(null);
@@ -292,10 +314,25 @@ export class ProjectDetail {
       : blank();
     this.invalid.set(false);
     this.error.set('');
+    this.dialogError.set('');
     this.notice.set('');
     this.editorOpen.set(true);
   }
+  resetFilters() {
+    this.search = this.statusFilter = this.priorityFilter = '';
+    this.sort = 'created';
+    this.reload();
+  }
+  scrollTop() {
+    window.scrollTo({ top: 0, behavior: 'instant' });
+  }
+  confirmRemove(task: Task) {
+    this.dialogError.set('');
+    this.pendingDelete.set(task);
+  }
   save() {
+    if (this.saving()) return;
+    this.dialogError.set('');
     this.invalid.set(!this.draft.title.trim());
     if (this.invalid()) return;
     this.saving.set(true);
@@ -310,11 +347,13 @@ export class ProjectDetail {
         },
         error: () => {
           this.saving.set(false);
-          this.error.set('タスクを保存できませんでした。');
+          this.dialogError.set('タスクを保存できませんでした。');
         },
       });
   }
   remove(task: Task) {
+    if (this.saving()) return;
+    this.dialogError.set('');
     this.saving.set(true);
     this.api.deleteTask(this.id, task.id).subscribe({
       next: () => {
@@ -325,7 +364,7 @@ export class ProjectDetail {
       },
       error: () => {
         this.saving.set(false);
-        this.error.set('タスクを削除できませんでした。');
+        this.dialogError.set('タスクを削除できませんでした。');
       },
     });
   }
