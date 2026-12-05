@@ -96,3 +96,9 @@ Actions → **Connection E2E** → **Run workflow** から実行します。
 改善内容と準備・後片付けを含む計測結果は [E2E全体時間の改善](https://github.com/mergelog/connection-e2e-test/blob/main/docs/e2e-performance.md) を参照してください。`artifacts/timings.json` とActionsの実行サマリーに段階別の時間を記録します。
 
 実行基盤の調査・失敗ケース再実行・期限・成果物の指定は、[E2E運用手順](https://github.com/mergelog/connection-e2e-test/blob/main/README.md)を参照してください。
+
+## 運用パターン検証画面
+
+プロジェクト詳細の「プロジェクトの運用」から、版番号付き共有メモ、選択タスクの一括変更、CSV取込・ダウンロード、外部カタログ取込を利用できます。CSVは `title,description,status,priority,due_date` の順で1〜100件です。不正な行を含むファイルは全件取り消します。共有メモの競合時は下書きを保持し、再取得してから保存できます。同じカタログIDはプロジェクトごとに一度だけ取り込みます。
+
+外部連携先はAPI側の `EXTERNAL_API_URL` で設定します。E2E runnerが独立したmock HTTPサーバーを起動し、遅延・障害・不正データを再現します。
