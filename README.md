@@ -49,6 +49,8 @@ python scripts/run.py --skip-install --mode individual --test tests/test_e2e.py:
 
 ## GitHub Actionsの動き
 
+設定を再現する手順は[マージ前E2Eと自動マージの設定手順](docs/e2e-auto-merge-setup.md)を参照してください。
+
 - `main` 向けPRの作成・追加push・再オープン・レビュー準備完了時に、マージ前のE2Eを全15ケース・2並列で実行します。
 - PRを閉じた場合（マージを含む）や `main` への直接pushでは自動実行しません。
 - UI側のワークフローは、E2Eリポジトリの再利用可能ワークフローを呼びます。
