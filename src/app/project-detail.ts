@@ -29,6 +29,7 @@ const blank = (): TaskInput => ({
         <div class="detail-actions">
           <a class="secondary" [routerLink]="['/projects', id, 'settings']">プロジェクト設定</a>
           <a class="secondary" [routerLink]="['/projects', id, 'operations']">プロジェクトの運用</a>
+          <a class="secondary" [routerLink]="['/projects', id, 'workbench']">高度なタスク作業</a>
           <button class="primary" (click)="open()">＋ タスクを追加</button>
         </div>
       </div>
