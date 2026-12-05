@@ -24,6 +24,9 @@ on:
         default: ''
 permissions:
   contents: read
+concurrency:
+  group: connection-e2e-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
 jobs:
   e2e:
     uses: mergelog/connection-e2e-test/.github/workflows/e2e.yml@main

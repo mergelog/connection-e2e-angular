@@ -10,12 +10,12 @@
 | --- | --- | --- |
 | `mergelog/connection-e2e-angular` | Angular UIとE2Eの起動 | 設定する |
 | `mergelog/connection-e2e-python` | Python APIとE2Eの起動 | 設定する |
-| `mergelog/connection-e2e-test` | 共通workflowとPython版Playwrightの15ケース | UI・APIから呼び出す。このリポジトリ自体には設定しない |
+| `mergelog/connection-e2e-test` | 共通workflowとPython版Playwrightの50ケース | UI・APIから呼び出す。このリポジトリ自体には設定しない |
 
 完成後は、同じリポジトリ内の非Draft PRについて次の順で動作します。
 
 1. `main` 向けPRを作成、またはPRのブランチへ追加pushする。
-2. `Connection E2E` が全15ケースを2並列で実行する。
+2. `Connection E2E` が全50ケースを2並列で実行する。
 3. `Enable auto-merge` が、そのPRの自動マージを有効にする。E2Eと並行して実行される。
 4. 必須チェック `e2e / e2e` の成功を待ち、GitHubがマージコミットを作成して `main` へ取り込む。
 
@@ -205,19 +205,19 @@ jobs:
 3. Actionsで `Connection E2E` と `Enable auto-merge` が起動することを確認する。
 4. `Enable auto-merge` の成功後、PRが自動マージ待ちになることを確認する。このジョブの成功はE2Eの成功を意味しない。
 5. E2E完了前はPRが開いたままで、`e2e / e2e` の成功を待っていることを確認する。
-6. E2Eの全15ケースが成功した後、PRが `Merged` になることを確認する。自動設定・マージの実行者は `github-actions[bot]`。
+6. E2Eの全50ケースが成功した後、PRが `Merged` になることを確認する。自動設定・マージの実行者は `github-actions[bot]`。
 7. E2EのActions実行画面で、テスト対象SHAのサマリーとArtifactsを確認する。
 
 | 成果物 | 確認内容 |
 | --- | --- |
-| `junit.xml` | tests=15、errors=0、failures=0、skipped=0 |
+| `junit.xml` | tests=50、errors=0、failures=0、skipped=0 |
 | `versions.json` | UI・API・E2Eの取得SHAとPostgreSQLイメージ |
-| `isolation.json` | remaining_projects=0、remaining_tasks=0 |
+| `isolation.json` | remaining_projects=0、remaining_tasks=0、remaining_comments=0 |
 | `ui.log`、`api.log`、`postgres.log` | 起動・実行時のログ |
 
 Artifactsの保存期間は14日です。失敗時にはPlaywrightのスクリーンショット・トレースも確認します。
 
-### 今回の確認結果
+### 初回導入時の確認結果（15ケース時点）
 
 2026-12-05（JST）に、UI・APIの両方で自動設定からマージ完了まで確認しました。
 
