@@ -15,7 +15,7 @@
 完成後は、同じリポジトリ内の非Draft PRについて次の順で動作します。
 
 1. `main` 向けPRを作成、またはPRのブランチへ追加pushする。
-2. `Connection E2E` が全50ケースを2並列で実行する。
+2. `Connection E2E` が全50ケースを4並列で実行する。
 3. `Enable auto-merge` が、そのPRの自動マージを有効にする。E2Eと並行して実行される。
 4. 必須チェック `e2e / e2e` の成功を待ち、GitHubがマージコミットを作成して `main` へ取り込む。
 
@@ -57,12 +57,19 @@ on:
         type: choice
         options: [parallel, serial, individual]
         default: parallel
+      workers:
+        description: Parallel workers (used in parallel mode)
+        type: number
+        default: 4
       test:
         description: Individual test node ID, e.g. tests/test_e2e.py::test_create_task
         type: string
         default: ''
 permissions:
   contents: read
+concurrency:
+  group: connection-e2e-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
 jobs:
   e2e:
     uses: mergelog/connection-e2e-test/.github/workflows/e2e.yml@main
@@ -71,6 +78,7 @@ jobs:
       api_ref: ${{ inputs.api_ref || 'main' }}
       e2e_ref: main
       mode: ${{ inputs.mode || 'parallel' }}
+      workers: ${{ inputs.workers || 4 }}
       test: ${{ inputs.test || '' }}
     secrets:
       REPOS_READ_TOKEN: ${{ secrets.REPOS_READ_TOKEN }}
@@ -84,6 +92,7 @@ API側にも同じ起動用workflowを配置し、起動元となるAPIに `gith
       api_ref: ${{ inputs.api_ref || github.sha }}
       e2e_ref: main
       mode: ${{ inputs.mode || 'parallel' }}
+      workers: ${{ inputs.workers || 4 }}
       test: ${{ inputs.test || '' }}
 ```
 
@@ -211,6 +220,7 @@ jobs:
 | 成果物 | 確認内容 |
 | --- | --- |
 | `junit.xml` | tests=50、errors=0、failures=0、skipped=0 |
+| `timings.json` | workers=4、準備・起動・テスト・後片付けを含む時間 |
 | `versions.json` | UI・API・E2Eの取得SHAとPostgreSQLイメージ |
 | `isolation.json` | remaining_projects=0、remaining_tasks=0、remaining_comments=0 |
 | `ui.log`、`api.log`、`postgres.log` | 起動・実行時のログ |
