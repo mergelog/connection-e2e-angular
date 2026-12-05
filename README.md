@@ -1,1 +1,76 @@
 # connection-e2e-angular
+
+Angular 21のプロジェクト・タスク管理UIです。一覧から詳細へ遷移し、タスクの追加・編集・削除、検索、絞り込み、並び替えを操作できます。
+
+## ローカルでUIを起動
+
+Node.js 22.12以降の22系とnpmを使用します。APIの起動方法は `connection-e2e-python/README.md` を参照してください。
+
+```bash
+npm ci
+npm start
+```
+
+http://127.0.0.1:4200 を開きます。`/api` は `http://127.0.0.1:8000` へ転送します。別のAPIを使う場合は `API_TARGET=http://127.0.0.1:別ポート npm start` を指定します。
+
+```bash
+npm run build
+```
+
+## E2Eのローカル実行
+
+以下の3リポジトリを同じ親ディレクトリへcloneします。Python 3.11、Node.js 22、Dockerの起動が必要です。
+
+```text
+workspace/
+  connection-e2e-angular/
+  connection-e2e-python/
+  connection-e2e-test/
+```
+
+```bash
+cd ../connection-e2e-test
+python3 -m venv .venv
+source .venv/bin/activate
+# 初回: 依存関係とChromiumの準備も行う
+python scripts/run.py --mode parallel
+# 準備済みの場合
+python scripts/run.py --skip-install --mode serial
+python scripts/run.py --skip-install --mode parallel --workers 2
+python scripts/run.py --skip-install --mode individual --test tests/test_e2e.py::test_create_task
+```
+
+- 毎回、PostgreSQL 18.7の専用コンテナ・API・UIを起動します。ポートは動的に割り当てます。
+- テストごとにfixtureで専用プロジェクトとブラウザーコンテキストを準備し、終了時にデータを削除します。
+- 終了時は成功・失敗にかかわらず専用コンテナとプロセスを削除します。開発用DBは使用しません。
+- ローカルでは各リポジトリの作業ツリーを使います。CIの再現時は、Actionsの実行サマリーに記録された3つのSHAを各リポジトリでcheckoutしてから実行します。
+- 結果は `connection-e2e-test/artifacts/` に保存します。`junit.xml`、`versions.json`、UI・API・PostgreSQLのログ、失敗時のスクリーンショット・トレースを確認できます。
+- トレースを開く例: `python -m playwright show-trace artifacts/playwright/対象ケース/trace.zip`
+
+## GitHub Actionsの動き
+
+- PRが `main` にマージされるとE2Eを全15ケース・2並列で実行します。
+- PRをマージせずに閉じた場合や `main` への直接pushでは自動実行しません。
+- UI側のワークフローは、E2Eリポジトリの再利用可能ワークフローを呼びます。
+- 共通ワークフローが3リポジトリを取得し、ローカルと同じ `scripts/run.py` で実行します。
+- UIはマージされたコミットSHA、API・E2Eはワークフロー内の基準SHAを使用します。
+- E2Eワークフローの `uses: ...@SHA` と `e2e_ref` は同じSHAを指定します。APIやE2Eを更新したら、UI側の基準SHAを更新するPRを作成してください。
+- Actionsの実行サマリーに3リポジトリのSHAとPostgreSQLイメージを表示します。
+- ログ・テスト結果はActions実行画面のArtifactsから取得できます（保存期間14日）。
+- マージ後の検証のため、失敗時は修正PRで対応します。
+
+## 手動実行
+
+Actions → **Connection E2E** → **Run workflow** から実行します。
+
+- `ui_ref` / `api_ref`: 空欄ならUIは選択したブランチの実行SHA、APIは基準SHAを使います。指定時は完全なコミットSHAを推奨します。
+- `mode`: `parallel`（並列）、`serial`（直列）、`individual`（個別）。
+- `test`: 個別実行時に `tests/test_e2e.py::test_create_task` などのノードIDを指定します。
+- E2Eのバージョンは呼び出し元ワークフローで固定します。別のE2Eを検証する場合は、検証用ブランチで `uses` と `e2e_ref` の両方を変更して実行します。
+
+## 非公開リポジトリを使用する場合
+
+- 公開リポジトリ同士では追加トークンは不要です。
+- API・E2Eが非公開の場合は、3リポジトリのContentsを読み取れるトークンをUIリポジトリのActions Secret `REPOS_READ_TOKEN` に登録します。
+- 共通ワークフローが非公開の場合は、E2Eリポジトリの Settings → Actions → General → Access で呼び出し元からの利用を許可します。公開リポジトリから非公開の共通ワークフローは利用できません。
+- API起点の実行でも、APIリポジトリ側に同じ認証設定が必要です。
