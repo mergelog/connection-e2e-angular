@@ -61,7 +61,7 @@ python scripts/run.py --skip-install --mode individual --test tests/test_e2e.py:
 - GitHub側で `main` の必須チェックを `e2e / e2e`（GitHub Actions）に設定しています。マージ先の最新状態での成功を要求し、管理者にも適用します。
 - リポジトリの自動マージを有効にしています。同じリポジトリ内の非Draft PRは `.github/workflows/auto-merge.yml` が自動マージを設定し、必須E2Eの成功後にマージコミットで `main` へ取り込みます。
 - Draftはレビュー準備完了時に自動マージを設定します。forkからのPRは自動設定の対象外で、メンテナーが確認して手動でマージまたは自動マージを有効化します。
-- 自動マージのworkflowはマージ先のコードで動く `pull_request_target` を使い、PRのコードをcheckoutせず、GitHub CLIで対象のhead SHAを照合して設定します。E2Eは読み取り権限の別workflowで実行します。
+- 自動マージのworkflowは `pull_request` を使い、PRのコードをcheckoutせず、GitHub CLIで対象のhead SHAを照合して設定します。書き込み権限を持つこのworkflowは同じリポジトリ内のPRだけで実行します。E2Eは読み取り権限の別workflowで実行します。
 
 ## 手動実行
 

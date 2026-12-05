@@ -43,7 +43,7 @@
 - 同じリポジトリ内の非Draft PRは、作成・追加push・再オープン・レビュー準備完了時に自動マージを設定する。
 - 必須E2Eが完了するまではマージを保留し、成功後にマージコミットで `main` へ取り込む。失敗時は修正をpushして成功するまで保留する。
 - DraftとforkからのPRには自動設定しない。Draftはレビュー準備完了時、forkはメンテナーの判断で対応する。
-- 自動マージのworkflowは `pull_request_target` でマージ先のコードを使い、PRのコードをcheckout・実行せず、対象のhead SHAを照合する。
+- 自動マージのworkflowは `pull_request` を使い、同じリポジトリ内のPRだけで書き込み権限を使う。PRのコードをcheckout・実行せず、対象のhead SHAを照合する。
 
 ## テスト実行中の動き
 
