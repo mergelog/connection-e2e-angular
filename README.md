@@ -49,24 +49,25 @@ python scripts/run.py --skip-install --mode individual --test tests/test_e2e.py:
 
 ## GitHub Actionsの動き
 
-- PRが `main` にマージされるとE2Eを全15ケース・2並列で実行します。
-- PRをマージせずに閉じた場合や `main` への直接pushでは自動実行しません。
+- `main` 向けPRの作成・追加push・再オープン・レビュー準備完了時に、マージ前のE2Eを全15ケース・2並列で実行します。
+- PRを閉じた場合（マージを含む）や `main` への直接pushでは自動実行しません。
 - UI側のワークフローは、E2Eリポジトリの再利用可能ワークフローを呼びます。
 - 共通ワークフローが3リポジトリを取得し、ローカルと同じ `scripts/run.py` で実行します。
-- UIはマージされたコミットSHA、API・E2Eはワークフロー内の基準SHAを使用します。
-- E2Eワークフローの `uses: ...@SHA` と `e2e_ref` は同じSHAを指定します。APIやE2Eを更新したら、UI側の基準SHAを更新するPRを作成してください。
+- UIはPRの変更をマージ先へ仮に取り込んだコミット（`github.sha`）、API・E2Eは取得時点の最新 `main` を使用します。
+- 共通ワークフローは `uses: ...@main`、E2Eコードは `e2e_ref: main` で追従します。APIやE2EのSHAを手動更新する作業は不要です。
 - Actionsの実行サマリーに3リポジトリのSHAとPostgreSQLイメージを表示します。
 - ログ・テスト結果はActions実行画面のArtifactsから取得できます（保存期間14日）。
-- マージ後の検証のため、失敗時は修正PRで対応します。
+- 結果はPRのChecksで確認できます。失敗時は同じPRへ修正をpushすると再実行されます。
+- 成功をマージの必須条件にする場合は、GitHubの `main` のブランチ保護またはRulesetでE2Eのチェックを必須に設定してください。workflowファイルだけではマージを制限しません。
 
 ## 手動実行
 
 Actions → **Connection E2E** → **Run workflow** から実行します。
 
-- `ui_ref` / `api_ref`: 空欄ならUIは選択したブランチの実行SHA、APIは基準SHAを使います。指定時は完全なコミットSHAを推奨します。
+- `ui_ref` / `api_ref`: 空欄ならUIは選択したブランチの実行SHA、APIは最新 `main` を使います。ブランチ名・タグ・コミットSHAも指定できます。
 - `mode`: `parallel`（並列）、`serial`（直列）、`individual`（個別）。
 - `test`: 個別実行時に `tests/test_e2e.py::test_create_task` などのノードIDを指定します。
-- E2Eのバージョンは呼び出し元ワークフローで固定します。別のE2Eを検証する場合は、検証用ブランチで `uses` と `e2e_ref` の両方を変更して実行します。
+- E2Eは最新 `main` を使います。別のE2Eを検証する場合は、検証用ブランチで `uses` と `e2e_ref` の両方を変更して実行します。
 
 ## 非公開リポジトリを使用する場合
 
